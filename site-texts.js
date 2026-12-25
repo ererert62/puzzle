@@ -3,8 +3,8 @@
 
 window.SITE_TEXTS = {
   // Ссылка на APK (поменяешь, когда зальёшь файл в GitHub Releases)
-  apkUrl: "https://github.com/USERNAME/REPO/releases/latest/download/LoveIsPuzzle.apk",
-  apkMeta: "Android (.apk) · v1.0",
+  apkUrl: "https://github.com/ererert62/puzzle/releases/latest/download/loveis.apk",
+  apkMeta: "Android (.apk) · 71.2 МБ · v1.0",
 
   // Заголовок вкладки браузера и подсказка скролла
   pageTitle: "Любовь — это... · Подарок для Ксюши",
