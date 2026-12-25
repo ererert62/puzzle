@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#070b18" />
+  <title>Любовь — это... · Подарок для Ксюши</title>
+  <meta name="description" content="Небольшая ночная сказка и игра-пазл с 152 тёплыми историями, созданная с любовью для Ксюши." />
+  <meta property="og:title" content="Любовь — это..." />
+  <meta property="og:description" content="Тебе письмо и небольшой подарок ♥" />
+  <meta property="og:image" content="res/4.png" />
+  <link rel="icon" type="image/png" href="res/pz1.png" />
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    #golden-thread-svg, .meteor, .living-star { display: none !important; }
+    #story-wrap, .music-fab { opacity: 0; }
+    body.is-ready #story-wrap, body.is-ready .music-fab {
+      opacity: 1;
+      transition: opacity 0.55s ease;
+    }
+  </style>
+</head>
+<body class="locked-intro">
+
+  <!-- Живой SVG-фильтр для мерцающего хвоста падающих звёзд -->
+  <svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true">
+    <defs>
+      <filter id="tailShimmer" x="-20%" y="-20%" width="140%" height="140%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.025 0.06" numOctaves="2" seed="3" result="noise">
+          <animate attributeName="baseFrequency" values="0.022 0.055;0.032 0.075;0.022 0.055" dur="2.8s" repeatCount="indefinite" />
+        </feTurbulence>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="5.5" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- Бесконечный звёздный фон + настоящий 3D Three.js слой с объёмными пазлами! -->
+  <div id="sky-bg" aria-hidden="true">
+    <div id="sky-layer-far"></div>
+    <div id="sky-layer-mid"></div>
+    <canvas id="three-canvas"></canvas>
+    <canvas id="sky-canvas"></canvas>
+    <img src="res/star_fall1.png" alt="" id="meteor-r1" class="meteor meteor-r" />
+    <img src="res/star_fall2.png" alt="" id="meteor-r2" class="meteor meteor-r" />
+    <img src="res/star_fall3.png" alt="" id="meteor-l1" class="meteor meteor-l" />
+  </div>
+
+  <!-- Плавающая кнопка звука -->
+  <button id="btn-music" class="music-fab" aria-label="Музыка" title="Музыка">
+    <img src="ui/btn_circle.png" alt="" class="fab-bg" />
+    <img id="music-icon" src="icons/ic_sound_on.png" alt="" class="fab-icon" />
+  </button>
+
+  <!-- Боковые звёздочки-навигация -->
+  <nav id="chapter-dots" aria-label="Главы">
+    <button data-target="#sec-prologue" class="c-dot active" title="Письмо"></button>
+    <button data-target="#sec-scene1" class="c-dot" title="Качели"></button>
+    <button data-target="#sec-scene2" class="c-dot" title="Музыка"></button>
+    <button data-target="#sec-scene3" class="c-dot" title="Балкон"></button>
+    <button data-target="#sec-scene4" class="c-dot" title="Шар и скачать"></button>
+    <button data-target="#sec-gallery" class="c-dot" title="Об игре"></button>
+  </nav>
+
+  <!-- Яркий указатель «Листай вниз» -->
+  <button id="scroll-cue" class="scroll-cue hidden" aria-label="Листай вниз">
+    <span class="scroll-cue-text">Листай вниз</span>
+    <span class="scroll-pill"><span class="scroll-pill-dot"></span></span>
+    <span class="scroll-chevrons"><i></i><i></i></span>
+  </button>
+
+  <!-- ВЕСЬ СЮЖЕТНЫЙ КОНТЕЙНЕР -->
+  <main id="story-wrap">
+    <!-- Двойная сияющая золотая нить-косичка со звёздочкой на кончике -->
+    <svg id="golden-thread-svg" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="threadGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#fff8d6" />
+          <stop offset="30%" stop-color="#ffd060" />
+          <stop offset="65%" stop-color="#ffb13b" />
+          <stop offset="100%" stop-color="#fff0bc" />
+        </linearGradient>
+        <filter id="threadBlurWide" x="-60%" y="-2%" width="220%" height="104%">
+          <feGaussianBlur stdDeviation="8" />
+        </filter>
+        <filter id="threadGlow" x="-40%" y="-2%" width="180%" height="104%">
+          <feGaussianBlur stdDeviation="2.8" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+      <!-- Едва заметный пунктир-путеводитель -->
+      <path id="thread-path-bg" fill="none" stroke="rgba(255, 224, 140, 0.12)" stroke-width="1.6" stroke-dasharray="3 10" stroke-linecap="round" />
+      <!-- Широкая мягкая золотая дымка -->
+      <path id="thread-path-aura" fill="none" stroke="#ffbe4a" stroke-width="11" stroke-linecap="round" opacity="0.34" filter="url(#threadBlurWide)" />
+      <!-- Переплетённая вторая тонкая нить-косичка -->
+      <path id="thread-path-braid" fill="none" stroke="#fff3c6" stroke-width="1.6" stroke-dasharray="10 6" stroke-linecap="round" opacity="0.72" />
+      <!-- Основное сияющее ядро нити -->
+      <path id="thread-path-glow" fill="none" stroke="url(#threadGrad)" stroke-width="3.2" stroke-linecap="round" filter="url(#threadGlow)" />
+      <!-- Узелки-звёзды вдоль пути -->
+      <g id="thread-knots"></g>
+      <!-- Вращающаяся 4-конечная звезда-наконечник -->
+      <g id="thread-head-group" opacity="0">
+        <circle r="13" fill="rgba(255, 214, 108, 0.32)" filter="url(#threadGlow)" />
+        <path d="M0 -13 L2.6 -2.6 L13 0 L2.6 2.6 L0 13 L-2.6 2.6 L-13 0 L-2.6 -2.6 Z" fill="#fff9dd" filter="url(#threadGlow)" />
+      </g>
+    </svg>
+
+    <!-- ========== ПРОЛОГ: ВСТРЕЧАЮЩИЙ КОНВЕРТ ========== -->
+    <section id="sec-prologue" class="story-section hero-section">
+      <img src="res/moon.png" alt="" class="px-el hero-moon" data-speed="0.12" data-rot="0.008" />
+      <img src="res/star_visit.png" alt="" class="px-el hero-hang-l sway-slow" data-speed="0.28" />
+      <img src="res/stars_visit2.png" alt="" class="px-el hero-hang-r sway-slow-rev" data-speed="0.22" />
+      <img src="res/clo4.png" alt="" class="px-el night-cloud hero-cloud-l" data-speed="0.32" />
+      <img src="res/clo6.png" alt="" class="px-el night-cloud hero-cloud-r" data-speed="0.38" />
+      <img src="res/stars.png" alt="" class="px-el hero-stars-a twinkle" data-speed="0.14" />
+
+      <div id="prologue-stage">
+        <p class="hero-kicker" id="env-kicker">Маленькая ночная сказка</p>
+        <p class="env-prompt" id="env-prompt">Ксюша, тебе письмо…<br><span>Нажми на печать</span></p>
+
+        <div id="site-loader">
+          <div class="loader-track"><div id="loader-fill"></div></div>
+        </div>
+
+        <div id="envelope-stage">
+          <div id="env-glow"></div>
+          <button id="env-closed-btn" aria-label="Открыть письмо">
+            <img src="envelope/env_closed.png" alt="Запечатанный конверт" draggable="false" />
+          </button>
+
+          <div id="env-open-stack">
+            <img src="envelope/env_back.png" alt="" id="env-back-img" draggable="false" />
+            <div id="env-inner-glow"></div>
+            <div id="letter-slide-wrap">
+              <div id="letter-card" class="letter-card">
+                <img src="envelope/letter_paper.png" alt="" class="letter-paper-bg" draggable="false" />
+                <div class="letter-text">
+                  <h3>Для тебя, любимая</h3>
+                  <p>Ксюша, перед тем как ты откроешь наш альбом, я спрятал здесь небольшое ночное путешествие.</p>
+                  <p class="letter-sign">С любовью, Дима ♥</p>
+                </div>
+              </div>
+            </div>
+            <img src="envelope/env_front.png" alt="" id="env-front-img" draggable="false" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== СЦЕНА 1: КАЧЕЛИ НА ОБЛАЧКЕ ========== -->
+    <section id="sec-scene1" class="story-section parallax-scene">
+      <div class="scene-stage">
+        <img src="res/stars2.png" alt="" class="px-el sc-stars-bg twinkle" data-speed="0.1" />
+        <img src="res/clo5.png" alt="" class="px-el night-cloud sc1-cloud-back" data-speed="0.18" data-x="-0.06" />
+        <img src="res/clo7.png" alt="" class="px-el night-cloud sc1-cloud-mid" data-speed="0.28" data-x="0.07" />
+        <img src="res/star1.png" alt="" class="px-el sc1-star-a twinkle" data-speed="0.34" />
+        <img src="res/star3.png" alt="" class="px-el sc1-star-b twinkle-fast" data-speed="0.46" />
+
+        <div class="px-el hero-art-wrap sc1-hero-wrap" data-speed="0.36">
+          <div class="warm-aura"></div>
+          <img src="res/4.png" alt="Котики на качелях со звёздочкой" class="hero-art swing-pendulum" draggable="false" />
+        </div>
+
+        <img src="res/clo8.png" alt="" class="px-el night-cloud sc1-cloud-fg" data-speed="0.72" data-x="-0.1" />
+        <img src="res/star4.png" alt="" class="px-el sc1-star-fg twinkle" data-speed="0.82" />
+      </div>
+    </section>
+
+    <!-- Записка 1 -->
+    <div class="note-interlude reveal">
+      <div class="note-card">
+        <img src="envelope/letter_paper.png" alt="" class="note-bg" draggable="false" />
+        <div class="note-text">
+          <h3>Мгновения рядом</h3>
+          <p>Любовь — это когда даже обычная тишина под звёздами рядом с тобой становится самой тёплой сказкой.</p>
+          <span class="note-sign">♥</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== СЦЕНА 2: ЛЕТАЮЩИЙ ОСТРОВОК С МУЗЫКОЙ ========== -->
+    <section id="sec-scene2" class="story-section parallax-scene">
+      <div class="scene-stage">
+        <img src="res/star_fall2.png" alt="" class="px-el living-star sc2-shoot" data-speed="0.22" data-x="0.08" />
+        <img src="res/clo1.png" alt="" class="px-el night-cloud sc2-cloud-back" data-speed="0.18" data-x="0.07" />
+        <img src="res/clo3.png" alt="" class="px-el night-cloud sc2-cloud-mid" data-speed="0.34" data-x="-0.08" />
+
+        <div class="px-el hero-art-wrap sc2-hero-wrap" data-speed="0.35">
+          <div class="warm-aura"></div>
+          <img src="res/1.png" alt="Котики играют на гитаре и флейте на островке" class="hero-art hover-bob" draggable="false" />
+        </div>
+
+        <img src="res/clo9.png" alt="" class="px-el night-cloud sc2-cloud-fg" data-speed="0.74" data-x="0.09" />
+        <img src="res/star2.png" alt="" class="px-el sc2-star-fg twinkle" data-speed="0.82" />
+      </div>
+    </section>
+
+    <!-- Записка 2 -->
+    <div class="note-interlude reveal">
+      <div class="note-card">
+        <img src="envelope/letter_paper.png" alt="" class="note-bg" draggable="false" />
+        <div class="note-text">
+          <h3>Маленькая мелодия</h3>
+          <p>Мне захотелось собрать для тебя 152 тёплых рисунка — и превратить каждый из них в живой пазл, который ты сможешь сложить своими руками.</p>
+          <span class="note-sign">152 открытки · 31 письмо</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== СЦЕНА 3: ПАРЯЩИЙ БАЛКОН ========== -->
+    <section id="sec-scene3" class="story-section parallax-scene">
+      <div class="scene-stage">
+        <img src="res/stars.png" alt="" class="px-el sc-stars-bg twinkle" data-speed="0.12" />
+        <img src="res/star_visit.png" alt="" class="px-el sc3-hang-l sway-slow" data-speed="0.28" />
+        <img src="res/star_visit.png" alt="" class="px-el sc3-hang-r sway-slow-rev" data-speed="0.36" />
+        <img src="res/clo2.png" alt="" class="px-el night-cloud sc3-cloud-back" data-speed="0.2" data-x="-0.07" />
+
+        <div class="px-el hero-art-wrap sc3-hero-wrap" data-speed="0.34">
+          <div class="warm-aura big"></div>
+          <img src="res/3.png" alt="Котики на парящем балконе с гитарой и фонариком" class="hero-art hover-bob-slow" draggable="false" />
+        </div>
+
+        <img src="res/clo4.png" alt="" class="px-el night-cloud sc3-cloud-fg-l" data-speed="0.68" data-x="-0.09" />
+        <img src="res/star_fall4.png" alt="" class="px-el living-star sc3-shoot-fg" data-speed="0.72" data-x="-0.06" />
+      </div>
+    </section>
+
+    <!-- Записка 3 -->
+    <div class="note-interlude reveal">
+      <div class="note-card">
+        <img src="envelope/letter_paper.png" alt="" class="note-bg" draggable="false" />
+        <div class="note-text">
+          <h3>Тайные конвертики</h3>
+          <p>Каждые пять собранных открыток тебя будет ждать маленькое личное письмо от меня. А в самом финале — особенное ♥</p>
+          <span class="note-sign">Открой их все</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== СЦЕНА 4: ВОЗДУШНЫЙ ШАР + 3D THREE.JS ОРБИТА + СКАЧАТЬ ========== -->
+    <section id="sec-scene4" class="story-section final-scene">
+      <div class="scene-stage final-stage">
+        <img src="res/stars2.png" alt="" class="px-el sc-stars-bg twinkle" data-speed="0.1" />
+        <img src="res/clo6.png" alt="" class="px-el night-cloud sc4-cloud-back" data-speed="0.18" data-x="0.08" />
+
+        <div class="px-el hero-art-wrap sc4-hero-wrap" data-speed="0.28">
+          <div class="warm-aura big"></div>
+          <img src="res/2.png" alt="Воздушный шар с котиками и пазликами" class="hero-art balloon-drift" draggable="false" />
+        </div>
+
+        <img src="res/clo5.png" alt="" class="px-el night-cloud sc4-cloud-fg" data-speed="0.56" data-x="-0.06" />
+      </div>
+
+      <div class="download-cta reveal">
+        <h1 class="site-title">Любовь — это…</h1>
+        <p class="site-subtitle">Наш уютный мир уже ждёт тебя на телефоне.<br>Скачай, открой и начни собирать.</p>
+
+        <a id="btn-download-main" class="plate-btn plate-primary" href="#" download>
+          <img src="ui/btn_primary.png" alt="" class="btn-bg" />
+          <span class="plate-content dark-text">
+            <span class="plate-main">Скачать игру</span>
+            <span id="apk-meta" class="plate-sub">Android (.apk) · v1.0</span>
+          </span>
+        </a>
+
+        <details class="install-guide">
+          <summary>Как установить на телефон?</summary>
+          <ol>
+            <li>Нажми <strong>«Скачать игру»</strong> и дождись загрузки файла <code>.apk</code>.</li>
+            <li>Открой скачанный файл из уведомлений или папки «Загрузки».</li>
+            <li>Если телефон попросит — разреши <strong>«Установку из этого источника»</strong> и нажми <strong>«Установить»</strong>.</li>
+          </ol>
+        </details>
+      </div>
+    </section>
+
+    <!-- ========== ГАЛЕРЕЯ ОБ ИГРЕ ========== -->
+    <section id="sec-gallery" class="gallery-section">
+      <div class="section-ribbon reveal">
+        <img src="ui/banner_ribbon.png" alt="" class="banner-bg" />
+        <span>Что внутри игры</span>
+      </div>
+
+      <div class="features-grid reveal">
+        <div class="feat-card">
+          <img src="icons/ic_mode_scatter.png" alt="" />
+          <h3>Кучка</h3>
+          <p>Детали на столе — вставленные не мешают</p>
+        </div>
+        <div class="feat-card">
+          <img src="icons/ic_mode_tray.png" alt="" />
+          <h3>Лоток</h3>
+          <p>Все кусочки аккуратно снизу в 2 ряда</p>
+        </div>
+        <div class="feat-card">
+          <img src="icons/ic_mode_carousel.png" alt="" />
+          <h3>Карусель</h3>
+          <p>Одна крупная деталь в центре экрана</p>
+        </div>
+      </div>
+
+      <p class="gallery-label reveal">Скриншоты · листай и нажимай, чтобы увеличить</p>
+
+      <div class="screens-strip reveal" id="screens-strip">
+        <button class="shot-card" data-shot="res/s2.png"><img src="res/s2.png" alt="Главное меню" loading="lazy" /></button>
+        <button class="shot-card" data-shot="res/s1.png"><img src="res/s1.png" alt="Режим Лоток" loading="lazy" /></button>
+        <button class="shot-card" data-shot="res/s4.png"><img src="res/s4.png" alt="Режим Карусель" loading="lazy" /></button>
+        <button class="shot-card" data-shot="res/s7.png"><img src="res/s7.png" alt="Режим Кучка" loading="lazy" /></button>
+        <button class="shot-card" data-shot="res/s8.png"><img src="res/s8.png" alt="Книжечка" loading="lazy" /></button>
+        <button class="shot-card" data-shot="res/s5.png"><img src="res/s5.png" alt="Приветственное письмо" loading="lazy" /></button>
+        <button class="shot-card" data-shot="res/s6.png"><img src="res/s6.png" alt="Тайный конверт" loading="lazy" /></button>
+        <button class="shot-card" data-shot="res/s9.png"><img src="res/s9.png" alt="Заставка" loading="lazy" /></button>
+        <button class="shot-card" data-shot="res/s3.png"><img src="res/s3.png" alt="Игра" loading="lazy" /></button>
+      </div>
+
+      <div class="footer-cta reveal">
+        <a id="btn-download-bottom" class="plate-btn plate-small-gold" href="#" download>
+          <img src="ui/btn_small_gold.png" alt="" class="btn-bg" />
+          <span class="plate-content dark-text"><span class="plate-main sm">Скачать APK</span></span>
+        </a>
+        <p class="footer-love">С любовью, для Ксюши · от Димы ♥</p>
+      </div>
+    </section>
+  </main>
+
+  <div id="shot-modal" class="shot-modal hidden">
+    <img id="shot-modal-img" src="" alt="Скриншот игры" />
+    <p>Нажми в любом месте, чтобы закрыть</p>
+  </div>
+
+  <!-- Three.js (UMD — работает и локально file://, и на GitHub Pages!) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script src="site-texts.js"></script>
+  <script src="site.js"></script>
+</body>
+</html>
