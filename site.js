@@ -108,6 +108,57 @@
   }
   applySiteTexts();
 
+  // Автоматически подтягиваем точную версию, ссылку и вес APK из GitHub Releases
+  async function fetchLatestReleaseMeta() {
+    const metaEl = $('#apk-meta');
+    const mainBtn = $('#btn-download-main');
+    const bottomBtn = $('#btn-download-bottom');
+    try {
+      const resp = await fetch(`https://api.github.com/repos/ererert62/puzzle/releases/latest?t=${Date.now()}`, {
+        cache: 'no-store'
+      });
+      if (!resp.ok) throw new Error('gh_api');
+      const data = await resp.json();
+      const assets = Array.isArray(data.assets) ? data.assets : [];
+      const apk = assets.find(a => typeof a.name === 'string' && a.name.toLowerCase().endsWith('.apk')) || null;
+      const tag = String(data.tag_name || '').trim();
+      if (apk && apk.browser_download_url) {
+        if (mainBtn) mainBtn.href = apk.browser_download_url;
+        if (bottomBtn) bottomBtn.href = apk.browser_download_url;
+      }
+      if (metaEl) {
+        const parts = ['Android (.apk)'];
+        if (apk && Number(apk.size) > 0) {
+          parts.push(`${(Number(apk.size) / (1024 * 1024)).toFixed(1)} МБ`);
+        }
+        if (tag) parts.push(tag);
+        metaEl.textContent = parts.join(' · ');
+      }
+    } catch {
+      // Запасной вариант — лёгкий dlc/app-update.json
+      try {
+        const r2 = await fetch(`https://raw.githubusercontent.com/ererert62/puzzle/main/dlc/app-update.json?t=${Date.now()}`, {
+          cache: 'no-store'
+        });
+        if (!r2.ok) return;
+        const u = await r2.json();
+        if (u.apkUrl) {
+          if (mainBtn) mainBtn.href = u.apkUrl;
+          if (bottomBtn) bottomBtn.href = u.apkUrl;
+        }
+        if (metaEl && u.versionName) {
+          const parts = ['Android (.apk)'];
+          if (Number(u.sizeBytes) > 0) {
+            parts.push(`${(Number(u.sizeBytes) / (1024 * 1024)).toFixed(1)} МБ`);
+          }
+          parts.push(`v${String(u.versionName).replace(/^v/i, '')}`);
+          metaEl.textContent = parts.join(' · ');
+        }
+      } catch {}
+    }
+  }
+  fetchLatestReleaseMeta();
+
   const oldSvg = $('#golden-thread-svg');
   if (oldSvg) oldSvg.style.display = 'none';
   $$('.meteor, .living-star').forEach(el => { el.style.display = 'none'; });

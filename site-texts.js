@@ -2,9 +2,9 @@
 // Для переноса строки внутри текста используй \n
 
 window.SITE_TEXTS = {
-  // Ссылка на APK (поменяешь, когда зальёшь файл в GitHub Releases)
+  // Ссылка на APK (запасная; актуальная версия, ссылка и вес подтягиваются сами из GitHub Releases)
   apkUrl: "https://github.com/ererert62/puzzle/releases/latest/download/loveis.apk",
-  apkMeta: "Android (.apk) · 73.2 МБ · v1.1",
+  apkMeta: "Android (.apk)",
 
   // Заголовок вкладки браузера и подсказка скролла
   pageTitle: "Любовь — это... · Подарок для Ксюши",
