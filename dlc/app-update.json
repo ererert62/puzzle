@@ -1,6 +1,6 @@
 {
-  "versionCode": 2,
-  "versionName": "1.2",
+  "versionCode": 3,
+  "versionName": "1.3",
   "apkUrl": "https://github.com/ererert62/puzzle/releases/latest/download/loveis.apk",
-  "changelog": "Починили Рекса на планшете, возврат котиков после сна и добавили автообновление ♥"
+  "changelog": "Улучшение чата ♥"
 }
